@@ -1,26 +1,107 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 partial class Window {
+ static readonly Color Mint=Color.FromArgb(106,225,193);
+ static void PanelFill(Graphics g,Rectangle bounds,Color fill,Color border){
+  bounds.Width--;bounds.Height--;
+  using(var path=Round(bounds,6))
+  using(var brush=new SolidBrush(fill))
+  using(var pen=new Pen(border)){
+   g.FillPath(brush,path);
+   g.DrawPath(pen,path);
+  }
+ }
+ Rectangle IdentityBounds(Rectangle card){
+  int width=grid.ListMode?Math.Max(211,card.Width*28/100):card.Width-24;
+  return new Rectangle(card.Left+12,card.Top+9,width,48);
+ }
+ static string PlanName(Login login){
+  return login.PlanLabel.Substring(login.PlanLabel.LastIndexOf('/')+1).Trim();
+ }
+ Rectangle WorkspaceTitleBounds(Login login,Rectangle identity,Font titleFont){
+  int limit=Math.Max(0,NoteEditorWidth(login,identity)-24);
+  int measured=TextRenderer.MeasureText(WorkspaceName(login),titleFont).Width;
+  return new Rectangle(identity.Left,identity.Y,Math.Min(limit,measured),24);
+ }
+ int NoteEditorWidth(Login login,Rectangle identity){
+  return identity.Width-TextRenderer.MeasureText(PlanName(login),Font).Width-12;
+ }
+ Rectangle NoteEditBounds(int index){
+  var identity=IdentityBounds(grid.SurfaceBounds(index));
+  using(var font=new Font(Font.FontFamily,20,FontStyle.Bold,GraphicsUnit.Pixel)){
+   var title=WorkspaceTitleBounds((Login)accounts.Items[index],identity,font);
+   title.Width+=24;
+   return title;
+  }
+ }
+ static void DrawPen(Graphics graphics,Point center,Color color){
+  using(var pen=new Pen(color,1.5f)){
+   var tip=new Point(center.X-5,center.Y+5);
+   graphics.DrawPolygon(pen,new[]{tip,new Point(center.X-4,center.Y+1),
+    new Point(center.X+3,center.Y-6),new Point(center.X+6,center.Y-3),
+    new Point(center.X-1,center.Y+4)});
+  }
+ }
  void DrawCard(DrawItemEventArgs e,Login login){
-  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-  bool selected=(e.State&DrawItemState.Selected)!=0,live=login.Key==currentKey&&!String.IsNullOrEmpty(currentKey);
-  var card=new Rectangle(e.Bounds.Left+1,e.Bounds.Top+3,e.Bounds.Width-12,e.Bounds.Height-12);
-  using(var path=Round(card,11))using(var fill=new SolidBrush(selected?Color.FromArgb(35,40,31):e.Index==hoveredIndex?Color.FromArgb(32,37,38):Surface))using(var pen=new Pen(selected?Lime:Line,selected?1.5f:1)){g.FillPath(fill,path);g.DrawPath(pen,path);}
-  int x=card.Left+18,y=card.Top+13;
-  using(var pen=new Pen(live||selected?Lime:Muted,2))g.DrawEllipse(pen,x,y+5,14,14);
-  if(live||selected)using(var fill=new SolidBrush(Lime))g.FillEllipse(fill,x+4,y+9,6,6);
-  using(var bold=new Font(Font.FontFamily,12,FontStyle.Bold))TextAt(g,login.Email,bold,new Rectangle(x+25,y,card.Width-155,26),White);
-  if(live||selected)TextAt(g,live?"当前使用":"已选择",Font,new Rectangle(card.Right-110,y,72,26),Lime,TextFormatFlags.Right);
-  var menuBox=new Rectangle(card.Right-34,y+1,26,26);
-  if(e.Index==hoveredIndex&&hoveredMenu)using(var path=Round(menuBox,5))using(var fill=new SolidBrush(Color.FromArgb(55,63,55)))g.FillPath(fill,path);
-  TextAt(g,"···",Font,menuBox,Muted,TextFormatFlags.HorizontalCenter);
-  TextAt(g,WorkspaceName(login)+"  ·  "+login.PlanLabel,Font,new Rectangle(x,y+31,card.Width-36,24),Muted);
-  using(var pen=new Pen(Line))g.DrawLine(pen,x,card.Top+75,card.Right-18,card.Top+75);
-  var windows=QuotaDisplay.Parse(login.Quota);int width=(card.Width-50)/2;
-  if(windows.Count==0){string text=login.Quota.Contains("过期")?"登录已过期":login.Quota=="读取中…"?"正在读取额度…":login.Quota.StartsWith("读取失败")?"额度读取失败":"此工作区未返回额度";string help=login.Quota.Contains("过期")?"请重新添加该账号":login.Quota=="读取中…"?"请稍候":"可点击“刷新额度”重试";TextAt(g,text,Font,new Rectangle(x,card.Top+88,card.Width-36,25),Muted);TextAt(g,help,Font,new Rectangle(x,card.Top+120,card.Width-36,24),Muted);}
-  else for(int i=0;i<2;i++)DrawQuota(g,windows.Count>i?windows[i]:null,login.Quota,new Rectangle(x+i*(width+14),card.Top+85,width,70));
-  if((e.State&DrawItemState.Focus)!=0)using(var pen=new Pen(Color.FromArgb(125,151,91)))using(var path=Round(Rectangle.Inflate(card,-4,-4),8))g.DrawPath(pen,path);
+  var g=e.Graphics;
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  int index=e.Index;
+  var card=grid.SurfaceBounds(index);
+  bool focus=(e.State&DrawItemState.Focus)!=0;
+  bool hover=index==hoveredIndex;
+  PanelFill(g,card,hover?Color.FromArgb(33,38,40):Surface,focus?Lime:IsCurrent(login)?Mint:Line);
+  var identity=IdentityBounds(card);
+  int left=identity.Left,width=identity.Width;
+  DrawIdentity(g,login,identity,hover&&hoveredNote);
+  var action=grid.ActionBounds(index);
+  var quota=grid.ListMode?new Rectangle(left+width+16,card.Y+10,action.Left-left-width-32,64)
+                         :new Rectangle(left,card.Y+70,width,64);
+  DrawWindows(g,login.Quota,quota);
+  DrawAction(g,login,action);
+ }
+ void DrawIdentity(Graphics g,Login login,Rectangle bounds,bool editing){
+  string plan=PlanName(login);
+  int planWidth=TextRenderer.MeasureText(plan,Font).Width+8;
+  int right=bounds.Right;
+  using(var bold=new Font(Font.FontFamily,20,FontStyle.Bold,GraphicsUnit.Pixel))
+  {
+   var title=WorkspaceTitleBounds(login,bounds,bold);
+   TextAt(g,WorkspaceName(login),bold,title,editing?Lime:White);
+   DrawPen(g,new Point(title.Right+10,title.Top+12),editing?Lime:Muted);
+  }
+  TextAt(g,plan,Font,new Rectangle(right-planWidth,bounds.Y,planWidth,24),Muted,TextFormatFlags.Right);
+  TextAt(g,login.Email,Font,new Rectangle(bounds.X,bounds.Y+24,bounds.Width,22),Muted);
+ }
+ void DrawAction(Graphics g,Login login,Rectangle bounds){
+  bool live=IsCurrent(login),enabled=CanSwitch(login);
+  string caption=live?"●  使用中":busy?"请稍候":!enabled?"等待确认":grid.ListMode?"切换":"切换账号";
+  Color background=live?Color.FromArgb(26,58,51):enabled?Lime:Line;
+  PanelFill(g,bounds,background,background);
+  using(var bold=new Font(Font,FontStyle.Bold))
+   TextAt(g,caption,bold,bounds,live?Mint:enabled?Ink:Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.NoPadding);
+ }
+ void DrawWindows(Graphics g,string raw,Rectangle bounds){
+  var windows=QuotaDisplay.Parse(raw);
+  if(windows.Count==0){
+   string message=raw.Contains("过期")?"登录已过期，请重新添加账号":raw.StartsWith("读取失败")?"读取失败，请刷新额度":raw;
+   TextAt(g,message,Font,bounds,raw.StartsWith("读取失败")?Color.SandyBrown:Muted);
+   return;
+  }
+  int count=Math.Min(2,windows.Count);
+  int width=(bounds.Width-16*(count-1))/count;
+  for(int i=0;i<count;i++)DrawQuota(g,windows[i],new Rectangle(bounds.X+i*(width+16),bounds.Y,width,bounds.Height));
+ }
+ void DrawQuota(Graphics g,QuotaDisplay q,Rectangle r){
+  string label=q.Label=="额度额度"?"剩余额度":q.Label.Replace("额度","")+"剩余";
+  Color tint=q.Remaining==0?Color.Salmon:q.Remaining<15?Color.SandyBrown:Mint;
+  TextAt(g,label,Font,new Rectangle(r.X,r.Y,r.Width-48,26),White);
+  using(var bold=new Font("Consolas",18,FontStyle.Bold,GraphicsUnit.Pixel))
+   TextAt(g,q.Remaining.ToString("0.#")+"%",bold,new Rectangle(r.Right-52,r.Y,52,26),q.Remaining<15?tint:White,TextFormatFlags.Right);
+  var bar=new Rectangle(r.X,r.Y+28,r.Width,5);
+  using(var brush=new SolidBrush(Line))g.FillRectangle(brush,bar);
+  using(var brush=new SolidBrush(tint))g.FillRectangle(brush,bar.X,bar.Y,(int)(bar.Width*q.Remaining/100),bar.Height);
+  TextAt(g,q.Reset,Font,new Rectangle(r.X,r.Y+37,r.Width,26),Muted);
  }
 }

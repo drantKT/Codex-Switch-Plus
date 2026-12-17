@@ -1,19 +1,37 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 class AccountGrid:Control {
  readonly ListBox source;readonly DrawItemEventHandler draw;int topRow;
  public event EventHandler ViewportChanged;
- public int RowHeight {get{return 176;}}
- public int Columns{get{return Width>=1120?3:Width>=880?2:1;}}
+ public bool ListMode {get;private set;}
+ public void ToggleMode(){ListMode=!ListMode;TopRow=0;EnsureSelection();}
+ public int RowHeight {get{return ListMode?92:216;}}
+ public int Columns{get{return ListMode?1:Math.Min(Math.Max(1,source.Items.Count),Width>=1032?3:Width>=688?2:1);}}
  public int VisibleRows{get{return Math.Max(1,Height/RowHeight);}}
  public int TotalRows{get{return (source.Items.Count+Columns-1)/Columns;}}
  public int MaximumTop{get{return Math.Max(0,TotalRows-VisibleRows);}}
  public int TopRow{get{return topRow;}set{topRow=Math.Max(0,Math.Min(MaximumTop,value));Invalidate();if(ViewportChanged!=null)ViewportChanged(this,EventArgs.Empty);}}
  public AccountGrid(ListBox list,DrawItemEventHandler render){source=list;draw=render;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.Selectable,true);BackColor=Color.FromArgb(17,20,22);TabStop=true;AccessibleName="账号卡片列表";source.SelectedIndexChanged+=(s,e)=>{EnsureSelection();AccessibilityNotifyClients(AccessibleEvents.Selection,source.SelectedIndex);};}
- public Rectangle CardBounds(int index){int width=ClientSize.Width/Columns;return new Rectangle((index%Columns)*width,(index/Columns-TopRow)*RowHeight,width,RowHeight);}
- public Rectangle MenuBounds(int index){var r=CardBounds(index);return new Rectangle(r.Right-45,r.Top+17,26,26);}
- public int IndexFromPoint(Point p){if(p.X<0||p.Y<0||p.X>=Width||p.Y>=Height)return -1;int index=(TopRow+p.Y/RowHeight)*Columns+Math.Min(Columns-1,p.X/Math.Max(1,Width/Columns));if(index>=source.Items.Count)return -1;var r=CardBounds(index);return new Rectangle(r.X+1,r.Y+3,r.Width-12,r.Height-12).Contains(p)?index:-1;}
+ public Rectangle CardBounds(int index){
+  int column=index%Columns;
+  int left=column*Width/Columns;
+  return new Rectangle(left,(index/Columns-TopRow)*RowHeight,(column+1)*Width/Columns-left,RowHeight);
+ }
+ public Rectangle SurfaceBounds(int i){
+  var cell=CardBounds(i);
+  return new Rectangle(cell.X+4,cell.Y+4,cell.Width-8,cell.Height-8);
+ }
+ public Rectangle ActionBounds(int i){
+  var r=SurfaceBounds(i);
+  return ListMode?new Rectangle(r.Right-108,r.Y+(r.Height-40)/2,96,40):new Rectangle(r.X+12,r.Bottom-52,r.Width-24,40);
+ }
+ public int IndexFromPoint(Point p){
+  if(!ClientRectangle.Contains(p))return -1;
+  int column=((p.X+1)*Columns-1)/Width;
+  int index=(TopRow+p.Y/RowHeight)*Columns+column;
+  return index<source.Items.Count&&SurfaceBounds(index).Contains(p)?index:-1;
+ }
  void EnsureSelection(){int index=source.SelectedIndex;if(index<0){if(source.Items.Count==0)TopRow=0;return;}int row=index/Columns;if(row<TopRow)TopRow=row;else if(row>=TopRow+VisibleRows)TopRow=row-VisibleRows+1;Invalidate();}
  protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);if(topRow>MaximumTop)topRow=MaximumTop;for(int i=TopRow*Columns;i<Math.Min(source.Items.Count,(TopRow+VisibleRows+1)*Columns);i++){var state=i==source.SelectedIndex?DrawItemState.Selected:DrawItemState.None;if(Focused&&i==source.SelectedIndex)state|=DrawItemState.Focus;draw(this,new DrawItemEventArgs(e.Graphics,Font,CardBounds(i),i,state,ForeColor,BackColor));}}
  protected override void OnMouseDown(MouseEventArgs e){Focus();int index=IndexFromPoint(e.Location);if(index>=0)source.SelectedIndex=index;base.OnMouseDown(e);}

@@ -13,7 +13,7 @@
 - Save multiple authorized ChatGPT logins and distinguish personal, Business and Enterprise workspaces, including separate workspaces under one email.
 - Add accounts through the official Codex browser or device-code login flow.
 - Read the quota windows actually returned by Codex app-server, with remaining percentages and local reset times. Missing data is not displayed as a zero balance.
-- Browse responsive three-, two- or one-column cards, search emails/notes/plans, use keyboard navigation and edit notes through the card menu.
+- Browse responsive three-, two- or one-column cards, search emails/notes/plans, use keyboard navigation and click a workspace name or its pencil icon to edit its note in place. Press Enter to save or Escape to cancel.
 - Manually switch the active login and restart Codex, keeping the original local chat, project and configuration files.
 - Confirm a successful switch or restore the previous login if needed. A pending switch must be resolved before switching again.
 - Encrypt saved credentials using Windows DPAPI for the current Windows user.

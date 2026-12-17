@@ -11,12 +11,13 @@ using System.Text.RegularExpressions;
 using System.Xml;
 
 partial class Window : Form {
+ const string ShortcutHint="Ctrl+F 搜索    /    方向键选择    /    Enter 切换    /    F2 编辑备注";
  readonly bool preview;
  readonly string home,auth,dataRoot;
  Vault vault;
  readonly CompactList accounts=new CompactList();
  readonly Label active=new Label(),status=new Label();
- readonly Button add=new DarkButton(),change=new DarkButton(),confirm=new DarkButton(),restore=new DarkButton(),refresh=new DarkButton(),note=new DarkButton();
+ readonly Button add=new DarkButton(),confirm=new DarkButton(),restore=new DarkButton(),refresh=new DarkButton();
  readonly TextBox log=new TextBox();
  readonly TableLayoutPanel layout=new TableLayoutPanel();
  bool busy;
@@ -27,9 +28,8 @@ partial class Window : Form {
   home=Path.GetFullPath(home); auth=Path.Combine(home,"auth.json");
   dataRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexLocalSwitcher");
   BuildInterface();
-  change.Click+=async (s,e)=>await Run(SwitchSelected);
+
   refresh.Click+=async(s,e)=>await Run(RefreshQuota);
-  note.Click+=async(s,e)=>await Run(EditNote);
   add.Click+=async(s,e)=>await Run(AddAccount);
   confirm.Click+=async(s,e)=>await Run(()=>{
    if(MessageBox.Show(this,"已在 Codex 中确认显示目标账号，并且能够正常使用？","确认账号",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) {
@@ -45,7 +45,7 @@ partial class Window : Form {
     if(preview) {
      active.Text="当前账号：personal@example.com\r\n聊天和项目目录：原 Codex 目录";
      accounts.Items.Add(new Login{Key="demo-team",Email="lin@example.com",Plan="business",AccountId="workspace-team",Note="星河工作室",Quota="5 小时剩余 72% · 今天 20:00 重置 | 每周剩余 46% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-personal",Email="lin@example.com",Plan="plus",AccountId="workspace-personal",Note="个人工作区",Quota="5 小时剩余 100% · 今天 20:00 重置 | 每周剩余 98% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-enterprise",Email="studio@gmail.com",Plan="enterprise",AccountId="workspace-enterprise",Note="设计团队",Quota="5 小时剩余 86% · 今天 20:00 重置 | 每周剩余 64% · 周一 00:00 重置"}); accounts.SelectedIndex=1;
-     status.Text="选择账号后切换；运行中的任务需要先结束。";
+     status.Text=ShortcutHint;
      confirm.Visible=restore.Visible=false;layout.RowStyles[4].Height=0;log.Visible=false;layout.RowStyles[6].Height=0;
      currentKey="demo-team";UpdateSelection();
      CaptureAccounts();
@@ -67,10 +67,10 @@ partial class Window : Form {
  void ShowError(Exception ex) {status.ForeColor=Color.FromArgb(242,170,128);status.Text=ex.Message;MessageBox.Show(this,ex.Message,"操作未完成",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  async Task Run(Func<Task> action) {
   if(busy||preview||vault==null)return;
-  busy=true; foreach(var b in new[]{add,change,confirm,restore,refresh,note})b.Enabled=false;
+  busy=true; foreach(var b in new[]{add,confirm,restore,refresh})b.Enabled=false;
   UpdateSelection();
   status.ForeColor=Muted;
-  try {await action();} catch(Exception ex){ShowError(ex);} finally {busy=false;refresh.Text="↻  刷新额度";add.Text="＋  添加账号";foreach(var b in new[]{add,change,refresh,note})b.Enabled=true;confirm.Enabled=restore.Enabled=vault.HasRecovery;UpdateSelection();}
+  try {await action();} catch(Exception ex){ShowError(ex);} finally {busy=false;refresh.Text="↻  刷新额度";add.Text="＋  添加账号";foreach(var b in new[]{add,refresh})b.Enabled=true;confirm.Enabled=restore.Enabled=vault.HasRecovery;UpdateSelection();}
  }
  void CheckStore() {
   string cfg=Path.Combine(home,"config.toml");
@@ -91,15 +91,15 @@ partial class Window : Form {
   confirm.Enabled=restore.Enabled=vault.HasRecovery;
   confirm.Visible=restore.Visible=vault.HasRecovery;
   layout.RowStyles[4].Height=vault.HasRecovery?42:0;
-  log.Visible=!String.IsNullOrEmpty(log.Text);layout.RowStyles[6].Height=log.Visible?55:0;
-  status.Text=vault.HasRecovery?"上次切换待确认。请在 Codex 中核实账号，或恢复切换前的登录。":allAccounts.Count==0?"点击添加账号，完成官方登录。":"选择账号卡片，点击底部按钮切换。";
+  log.Visible=!String.IsNullOrEmpty(log.Text);layout.RowStyles[6].Height=log.Visible?55:0;FitRows();
+  status.Text=vault.HasRecovery?"上次切换待确认。请在 Codex 中核实账号，或恢复切换前的登录。":allAccounts.Count==0?"点击添加账号，完成官方登录。":ShortcutHint;
  }
  async Task SwitchSelected() {
   var target=accounts.SelectedItem as Login;if(target==null)throw new Exception("请先保存或添加一个账号。");
   if(vault.HasRecovery)throw new Exception("请先确认上次切换成功，或恢复切换前的账号。");
   CheckStore(); byte[] bytes=vault.Load(target.Key);
   if(Login.Parse(ReadActive()).Key==target.Key)throw new Exception("当前已经是这个账号，无需重启。");
-  if(MessageBox.Show(this,"即将切换到："+target+"\r\n\r\n程序将自动结束当前 Codex 及其后台进程，然后重新打开。运行中的任务会中断，请先保存工作。","切换并重启",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning)!=DialogResult.OK)return;
+  if(MessageBox.Show(this,"即将切换到："+WorkspaceName(target)+"\r\n"+target+"\r\n\r\n程序将自动结束当前 Codex 及其后台进程，然后重新打开。运行中的任务会中断，请先保存工作。","切换并重启",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning)!=DialogResult.OK)return;
   var app=await FindDesktop(); await ExitCodex();
   vault.Activate(bytes,auth);
   try {await Launch(app);}catch {Reload();throw new Exception("账号已写入，但未能确认 Codex 启动。可手动打开 Codex，或点击恢复切换前账号。");}
@@ -186,7 +186,7 @@ partial class Window : Form {
   if(File.Exists(cfg))foreach(string line in File.ReadAllLines(cfg))if(Regex.IsMatch(line,@"^\s*forced_(login_method|chatgpt_workspace_id)\s*="))config+=line+"\r\n";
   File.WriteAllText(Path.Combine(loginHome,"config.toml"),config);
   log.Text="即将打开官方登录窗口。请在该窗口完成登录；取消时按 Ctrl+C。";
-  log.Visible=true;layout.RowStyles[6].Height=55;
+  log.Visible=true;layout.RowStyles[6].Height=55;FitRows();
   status.Text="等待官方登录完成。请核实浏览器中选中的账号。";
   try {
    var psi=new ProcessStartInfo(cli,"login"+(method==DialogResult.No?" --device-auth":"")){UseShellExecute=false,CreateNoWindow=false,WorkingDirectory=loginHome};
