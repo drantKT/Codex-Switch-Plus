@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
@@ -22,7 +22,7 @@ class ScrollRail : Control {
  public ScrollRail(AccountGrid target) {
   list = target;
   SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-  BackColor = Theme.Ink; Width = Theme.S(14); Cursor = Cursors.Hand; AccessibleName = "账号列表滚动条";
+  BackColor = Theme.Ink; Width = Theme.S(14); Cursor = Cursors.Hand; AccessibleName = Lang.T("账号列表滚动条");
   list.ViewportChanged += (s, e) => Invalidate(); list.Resize += (s, e) => Invalidate();
  }
  int Rows { get { return list.VisibleRows; } }

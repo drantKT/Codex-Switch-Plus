@@ -13,6 +13,7 @@ static class QuotaSummary {
         return String.Join(Environment.NewLine, QuotaDisplay.Parse(value).Select(q => {
             var reset = Regex.IsMatch(q.Reset, @"^重置 [0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$")
                 ? " · " + q.Reset : "";
+            if(Lang.English) return Lang.WindowName(q.Label)+" "+q.Remaining.ToString("0.#",CultureInfo.InvariantCulture)+"%"+Lang.Reset(reset);
             return q.Label + "剩余 " + q.Remaining.ToString("0.#", CultureInfo.InvariantCulture) + "%" + reset;
         }));
     }

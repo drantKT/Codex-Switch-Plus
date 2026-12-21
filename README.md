@@ -4,9 +4,15 @@
 
 [中文说明](#快速开始) · [English](README.en.md) · [安全说明](SECURITY.md) · [MIT](LICENSE)
 
-![使用虚构账号的界面预览](docs/preview.png)
+![使用虚构账号的界面预览](docs/zh.png)
 
 基于 [Gerson369/chatgpt-codex-switch v0.1.0](https://github.com/Gerson369/chatgpt-codex-switch/tree/v0.1.0) 的独立社区分支，与 OpenAI 无隶属关系。感谢原作者提供账号存储、切换恢复和额度查询功能。
+
+## 界面语言
+
+首次启动时，中文系统使用简体中文，其他系统使用英文。点击标题栏右侧的 **English** 或 **简体中文** 即可切换。切换会重建工具窗口并刷新额度，不会重启 Codex。操作进行中请等待完成。语言偏好保存在 `%LOCALAPPDATA%\CodexLocalSwitcher\language.txt`，与账号分开。用户备注和外部登录窗口保留原语言。
+
+演示模式可使用 `--preview --zh` 或 `--preview --en`，不会修改已保存的选择。
 
 ## Plus 版改动
 

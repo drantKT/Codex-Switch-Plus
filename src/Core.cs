@@ -8,23 +8,24 @@ using System.Security.Principal;
 using System.Web.Script.Serialization;
 class Login {
  public string Email, AccountId, Key, Plan="unknown", Note="", Quota="额度尚未读取";
+
  public string PlanLabel { get {
   string raw=(Plan??"").Trim();
   string p=raw.ToLowerInvariant().Replace("-","_");
-  if(p.Contains("enterprise"))return "企业版 / Enterprise";
-  if(p.Contains("business")||p=="team")return "团队版 / Business";
-  if(p=="edu")return "教育版 / Edu";
-  if(p.Contains("plus"))return "个人版 / Plus";
-  if(p=="prolite"||p=="pro_lite"||p=="self_serve_prolite"||p=="self_serve_pro_lite")return "个人版 / Pro Lite";
-  if(p=="pro"||p=="self_serve_pro")return "个人版 / Pro";
-  if(p=="free")return "个人版 / Free";
-  return p=="unknown"||!System.Text.RegularExpressions.Regex.IsMatch(raw,@"^[a-zA-Z0-9_-]{1,40}$")?"套餐待识别":"套餐 / "+raw;
+  if(p.Contains("enterprise"))return Lang.T("企业版 / Enterprise");
+  if(p.Contains("business")||p=="team")return Lang.T("团队版 / Business");
+  if(p=="edu")return Lang.T("教育版 / Edu");
+  if(p.Contains("plus"))return Lang.T("个人版 / Plus");
+  if(p=="prolite"||p=="pro_lite"||p=="self_serve_prolite"||p=="self_serve_pro_lite")return Lang.T("个人版 / Pro Lite");
+  if(p=="pro"||p=="self_serve_pro")return Lang.T("个人版 / Pro");
+  if(p=="free")return Lang.T("个人版 / Free");
+  return p=="unknown"||!System.Text.RegularExpressions.Regex.IsMatch(raw,@"^[a-zA-Z0-9_-]{1,40}$")?Lang.T("套餐待识别"):Lang.T("套餐 / ")+raw;
  }}
  public override string ToString() { return Email+" · "+PlanLabel; }
  public bool MatchesQuery(string query) {return (Email+" "+Note+" "+Plan+" "+PlanLabel+" "+AccountId).IndexOf((query??"").Trim(),StringComparison.OrdinalIgnoreCase)>=0;}
  public static Dictionary<string,object> Claims(string jwt) {string p=jwt.Split('.')[1].Replace('-','+').Replace('_','/');return new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(Convert.FromBase64String(p.PadRight((p.Length+3)/4*4,'='))));}
  public static Login Parse(byte[] data) {
-  if(data==null || data.Length>1024*1024) throw new Exception("登录文件大小异常。");
+  if(data==null || data.Length>1024*1024) throw new Exception(Lang.T("登录文件大小异常。"));
   try {
    var json=new JavaScriptSerializer();
    var doc=json.Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(data));
@@ -32,7 +33,7 @@ class Login {
    var tokens=(Dictionary<string,object>)doc["tokens"];
    string id=(string)tokens["account_id"], access=(string)tokens["access_token"], refresh=(string)tokens["refresh_token"];
    if(String.IsNullOrWhiteSpace(id)||String.IsNullOrWhiteSpace(access)||String.IsNullOrWhiteSpace(refresh)) throw new Exception();
-   string email="已登录账号";
+   string email=Lang.T("已登录账号");
    object jwt; if(!tokens.TryGetValue("id_token",out jwt)||!(jwt is string)||String.IsNullOrEmpty((string)jwt)) jwt=access;
    string payload=((string)jwt).Split('.')[1].Replace('-','+').Replace('_','/');
    payload=payload.PadRight((payload.Length+3)/4*4,'=');
@@ -49,7 +50,7 @@ class Login {
    try {var ac=Claims(access);var acAuth=(Dictionary<string,object>)ac["https://api.openai.com/auth"];object v;if(acAuth.TryGetValue("chatgpt_plan_type",out v))plan=Convert.ToString(v);}catch{}
    if(plan=="unknown" && auth is Dictionary<string,object>){object v;if(((Dictionary<string,object>)auth).TryGetValue("chatgpt_plan_type",out v))plan=Convert.ToString(v);}
    return new Login {Email=email, AccountId=id, Key=key,Plan=plan};
-  } catch { throw new Exception("不是受支持的 ChatGPT 登录文件，或文件已损坏。API Key 和系统凭据库模式暂不支持。"); }
+  } catch { throw new Exception(Lang.T("不是受支持的 ChatGPT 登录文件，或文件已损坏。API Key 和系统凭据库模式暂不支持。")); }
  }
 }
 class Vault {
@@ -57,16 +58,16 @@ class Vault {
  readonly byte[] entropy=Encoding.UTF8.GetBytes("CodexLocalSwitcher.v1");
  public Vault(string directory) {
   root=Path.GetFullPath(directory); Directory.CreateDirectory(root);
-  if((File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0) throw new Exception("账号目录不能是链接或联接点。");
+  if((File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0) throw new Exception(Lang.T("账号目录不能是链接或联接点。"));
   var acl=new DirectorySecurity(); acl.SetAccessRuleProtection(true,false);
   acl.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
   Directory.SetAccessControl(root,acl);
  }
  string AccountPath(string key) {
-  if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"\\A[a-f0-9]{64}\\z")) throw new Exception("账号标识无效。");
+  if(key==null || !System.Text.RegularExpressions.Regex.IsMatch(key,"\\A[a-f0-9]{64}\\z")) throw new Exception(Lang.T("账号标识无效。"));
   return Path.Combine(root,key+".bin");
  }
- static void RejectLink(string path) { if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0) throw new Exception("登录文件不能是链接。"); }
+ static void RejectLink(string path) { if(File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0) throw new Exception(Lang.T("登录文件不能是链接。")); }
  public static void Atomic(string path,byte[] data) {
   RejectLink(path); string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
   try {
@@ -80,7 +81,7 @@ class Vault {
  public string Save(byte[] data) {
   var login=Login.Parse(data); string path=AccountPath(login.Key);
   byte[] encrypted=Encrypt(data);
-  if(!Equal(data,ProtectedData.Unprotect(encrypted,entropy,DataProtectionScope.CurrentUser))) throw new Exception("加密校验失败。");
+  if(!Equal(data,ProtectedData.Unprotect(encrypted,entropy,DataProtectionScope.CurrentUser))) throw new Exception(Lang.T("加密校验失败。"));
   Atomic(path,encrypted); return login.Key;
  }
  static bool Equal(byte[] a,byte[] b) { if(a.Length!=b.Length)return false; for(int i=0;i<a.Length;i++)if(a[i]!=b[i])return false; return true; }
@@ -95,24 +96,24 @@ class Vault {
   }
   accounts.Sort((a,b)=>String.Compare(a.Email,b.Email,StringComparison.OrdinalIgnoreCase)); return accounts;
  }
- public byte[] Load(string key) { byte[] data=Decrypt(AccountPath(key)); if(Login.Parse(data).Key!=key)throw new Exception("账号备份身份不符。"); return data; }
- public void SetNote(string key,string note) {AccountPath(key);if(note.Length>80)throw new Exception("备注最多 80 个字。");Atomic(Path.Combine(root,key+".note"),Encoding.UTF8.GetBytes(note));}
+ public byte[] Load(string key) { byte[] data=Decrypt(AccountPath(key)); if(Login.Parse(data).Key!=key)throw new Exception(Lang.T("账号备份身份不符。")); return data; }
+ public void SetNote(string key,string note) {AccountPath(key);if(note.Length>80)throw new Exception(Lang.T("备注最多 80 个字。"));Atomic(Path.Combine(root,key+".note"),Encoding.UTF8.GetBytes(note));}
  public void SetPlan(string key,string plan) {AccountPath(key);if(!System.Text.RegularExpressions.Regex.IsMatch(plan,"\\A[a-zA-Z0-9_-]{1,40}\\z"))return;Atomic(Path.Combine(root,key+".plan"),Encoding.UTF8.GetBytes(plan));}
  string Recovery { get { return Path.Combine(root,"recovery.bin"); } }
  public bool HasRecovery { get { return File.Exists(Recovery); } }
  public void Activate(byte[] data,string path) {
   Login.Parse(data);
-  if(HasRecovery) throw new Exception("请先确认上次切换成功，或恢复切换前的账号。");
-  if(!File.Exists(path)) throw new Exception("当前登录文件不存在。请先在 Codex 中正常登录。");
+  if(HasRecovery) throw new Exception(Lang.T("请先确认上次切换成功，或恢复切换前的账号。"));
+  if(!File.Exists(path)) throw new Exception(Lang.T("当前登录文件不存在。请先在 Codex 中正常登录。"));
   RejectLink(path); byte[] old=File.ReadAllBytes(path); Save(old);
   var recovery=new Dictionary<string,string>(); recovery["path"]=Path.GetFullPath(path); recovery["auth"]=Convert.ToBase64String(old);
   Atomic(Recovery,Encrypt(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(recovery))));
-  try { Atomic(path,data); if(!Equal(data,File.ReadAllBytes(path)))throw new Exception("写入校验失败。"); }
+  try { Atomic(path,data); if(!Equal(data,File.ReadAllBytes(path)))throw new Exception(Lang.T("写入校验失败。")); }
   catch { Atomic(path,old); throw; }
  }
  public void Restore(string path) {
   var record=new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(Encoding.UTF8.GetString(Decrypt(Recovery)));
-  if(!String.Equals(record["path"],Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase))throw new Exception("恢复记录属于另一个 Codex 目录。请使用原来的 CODEX_HOME。");
+  if(!String.Equals(record["path"],Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase))throw new Exception(Lang.T("恢复记录属于另一个 Codex 目录。请使用原来的 CODEX_HOME。"));
   byte[] old=Convert.FromBase64String(record["auth"]);Login.Parse(old);
   if(File.Exists(path)) {
    byte[] outgoing=File.ReadAllBytes(path);bool valid=true;try{Login.Parse(outgoing);}catch{valid=false;}

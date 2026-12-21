@@ -10,6 +10,8 @@ partial class Window {
  // ---------- window chrome (borderless frame with its own caption) ----------
  Panel host;
  Panel logHost;
+ internal bool Reopen;
+ readonly DarkButton language = new DarkButton();
  CaptionButton minButton, maxButton, closeButton;
  Icon captionIcon;
  bool windowActive = true;
@@ -61,6 +63,7 @@ partial class Window {
      if (top) { m.Result = (IntPtr)HTTOP; return; }
      if (bottom) { m.Result = (IntPtr)HTBOTTOM; return; }
     }
+    if(language.Bounds.Contains(p))return;
     if (p.Y >= 0 && p.Y < CaptionHeight) { m.Result = (IntPtr)HTCAPTION; return; }
    }
    return;
@@ -83,6 +86,7 @@ partial class Window {
   int bw = Theme.S(46);
   closeButton.SetBounds(ClientSize.Width - bw, 0, bw, ch);
   maxButton.SetBounds(ClientSize.Width - bw * 2, 0, bw, ch);
+  language.SetBounds(ClientSize.Width-bw*3-Theme.S(100),Theme.S(7),Theme.S(90),Theme.S(32));
   minButton.SetBounds(ClientSize.Width - bw * 3, 0, bw, ch);
   maxButton.Maximized = WindowState == FormWindowState.Maximized;
   Invalidate();
@@ -101,7 +105,7 @@ partial class Window {
   var titleRect = new Rectangle(Theme.S(46), 0, Theme.S(360), ch);
   Theme.TextAt(g, "Codex Switch Plus", Theme.Ui(13, FontStyle.Regular), titleRect, windowActive ? Theme.Muted : Theme.Dim, TextFormatFlags.Left);
   int titleWidth = TextRenderer.MeasureText(g, "Codex Switch Plus", Theme.Ui(13, FontStyle.Regular), new Size(Theme.S(360), ch), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
-  Theme.TextAt(g, "账号管理", Theme.Ui(13, FontStyle.Regular), new Rectangle(Theme.S(46) + titleWidth + Theme.S(14), 0, Theme.S(200), ch), Theme.Dim, TextFormatFlags.Left);
+  Theme.TextAt(g, Lang.T("账号管理"), Theme.Ui(13, FontStyle.Regular), new Rectangle(Theme.S(46) + titleWidth + Theme.S(14), 0, Theme.S(200), ch), Theme.Dim, TextFormatFlags.Left);
   if (WindowState != FormWindowState.Maximized) Theme.Stroke(g, new Rectangle(0, 0, w - 1, ClientSize.Height - 1), 0, Theme.Line, 1);
  }
 
@@ -127,7 +131,7 @@ partial class Window {
   using (var probe = CreateGraphics()) Theme.Scale = Math.Max(1f, probe.DpiX / 96f);
   try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
   captionIcon = Icon == null ? null : new Icon(Icon, new Size(Theme.S(20), Theme.S(20)));
-  Text = "Codex Switch Plus · 账号管理" + (preview ? " · 预览" : "");
+  Text = Lang.T("Codex Switch Plus · 账号管理") + (preview ? Lang.T(" · 预览") : "");
   Font = Theme.Ui(13, FontStyle.Regular); BackColor = Theme.Ink; ForeColor = Theme.Text;
   FormBorderStyle = FormBorderStyle.None; DoubleBuffered = true; KeyPreview = true;
   SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -147,7 +151,16 @@ partial class Window {
   minButton.Click += (s, e) => WindowState = FormWindowState.Minimized;
   maxButton.Click += (s, e) => ToggleMaximized();
   closeButton.Click += (s, e) => Close();
-  Controls.AddRange(new Control[] { minButton, maxButton, closeButton });
+  SetButton(language, Lang.English ? "简体中文" : "English", 90);
+  language.AccessibleName="Language / 语言";
+  language.Click+=(s,e)=>{
+   if(busy)return;
+   try { Lang.Toggle(preview); }
+   catch(Exception) { ShowError(new Exception(Lang.English?"Cannot save language preference.":"无法保存语言偏好。")); return; }
+   Reopen=true;
+   Close();
+  };
+  Controls.AddRange(new Control[] { language, minButton, maxButton, closeButton });
 
   layout.Dock = DockStyle.Fill;
   layout.Padding = new Padding(Theme.S(16), Theme.S(6), Theme.S(16), Theme.S(8));
@@ -165,7 +178,7 @@ partial class Window {
   var heading = new SurfacePanel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Ink };
   heading.Paint += (s, e) => {
    var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-   Theme.TextAt(g, "工作区", Theme.Ui(22, FontStyle.Bold), new Rectangle(0, Theme.S(8), Theme.S(200), Theme.S(34)), Theme.Text, TextFormatFlags.Left);
+   Theme.TextAt(g, Lang.T("工作区"), Theme.Ui(22, FontStyle.Bold), new Rectangle(0, Theme.S(8), Theme.S(200), Theme.S(34)), Theme.Text, TextFormatFlags.Left);
   };
   accountCount.ForeColor = Theme.Muted; accountCount.BackColor = Theme.Ink; accountCount.AutoSize = false; accountCount.Font = Theme.Ui(12.5f, FontStyle.Regular);
   accountCount.SetBounds(0, Theme.S(44), Theme.S(180), Theme.S(22));
@@ -184,9 +197,9 @@ partial class Window {
    }
   };
   search.BorderStyle = BorderStyle.None; search.BackColor = Theme.Surface; search.ForeColor = Theme.Text; search.Font = Theme.Ui(13.5f, FontStyle.Regular);
-  search.AccessibleName = "搜索邮箱或备注";
+  search.AccessibleName = Lang.T("搜索邮箱或备注");
   search.Enter += (s, e) => searchBox.Invalidate(); search.Leave += (s, e) => searchBox.Invalidate();
-  var placeholder = new Label { Text = "搜索邮箱、备注或套餐", ForeColor = Theme.Dim, BackColor = Theme.Surface, Font = Theme.Ui(13.5f, FontStyle.Regular), AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.IBeam };
+  var placeholder = new Label { Text = Lang.T("搜索邮箱、备注或套餐"), ForeColor = Theme.Dim, BackColor = Theme.Surface, Font = Theme.Ui(13.5f, FontStyle.Regular), AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, Cursor = Cursors.IBeam };
   placeholder.Click += (s, e) => search.Focus();
   var clear = new DarkButton { Text = "×", TabStop = false, Quiet = true };
   clear.Click += (s, e) => { search.Clear(); search.Focus(); };
@@ -200,12 +213,12 @@ partial class Window {
    clear.SetBounds(searchBox.Width - Theme.S(34), (h - Theme.S(26)) / 2, Theme.S(26), Theme.S(26));
   };
   search.TextChanged += (s, e) => { placeholder.Visible = search.TextLength == 0; };
-  clear.Visible = false; clear.AccessibleName = "清空搜索";
+  clear.Visible = false; clear.AccessibleName = Lang.T("清空搜索");
   search.TextChanged += (s, e) => { clear.Visible = search.TextLength > 0; if (clear.Visible) clear.BringToFront(); ApplyFilter(); };
   search.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { search.Clear(); e.SuppressKeyPress = true; } };
   KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.F) { search.Focus(); search.SelectAll(); e.SuppressKeyPress = true; } };
   heading.Controls.Add(searchBox);
-  ((DarkButton)add).Primary = true; SetButton(add, "＋  添加账号", 134); SetButton(refresh, "↻  刷新额度", 134);
+  ((DarkButton)add).Primary = true; SetButton(add, Lang.T("＋  添加账号"), 134); SetButton(refresh, Lang.T("↻  刷新额度"), 134);
   heading.Controls.Add(add); heading.Controls.Add(refresh);
   // WinForms puts the first-added child on top, so keep the count label behind the search box.
   accountCount.SendToBack();
@@ -219,7 +232,7 @@ partial class Window {
   // account list
   accounts.Dock = DockStyle.Fill; accounts.BorderStyle = BorderStyle.None; accounts.BackColor = Theme.Ink; accounts.ForeColor = Theme.Text;
   accounts.DrawMode = DrawMode.OwnerDrawFixed; accounts.ItemHeight = Theme.S(108); accounts.IntegralHeight = false; accounts.Visible = false;
-  accounts.AccessibleName = "账号和工作区列表"; accounts.DrawItem += DrawAccount;
+  accounts.AccessibleName = Lang.T("账号和工作区列表"); accounts.DrawItem += DrawAccount;
   var listHost = new SurfacePanel { Dock = DockStyle.Fill, BackColor = Theme.Ink, Margin = Padding.Empty };
   grid = new AccountGrid(accounts, DrawAccount) { Dock = DockStyle.Fill };
   var rail = new ScrollRail(grid) { Dock = DockStyle.Right };
@@ -227,14 +240,14 @@ partial class Window {
   accounts.SelectedIndexChanged += (s, e) => UpdateSelection();
   accounts.Resize += (s, e) => { accounts.Invalidate(); if (grid != null) grid.Invalidate(); };
   rowMenu = new ContextMenuStrip { BackColor = Theme.Surface, ForeColor = Theme.Text, Renderer = new ToolStripProfessionalRenderer(new MenuColors()) };
-  rowMenu.Items.Add("修改账号备注", null, (s, e) => note.PerformClick());
-  rowMenu.Items.Add("复制额度摘要", null, (s,e) => {
+  rowMenu.Items.Add(Lang.T("修改账号备注"), null, (s, e) => note.PerformClick());
+  rowMenu.Items.Add(Lang.T("复制额度摘要"), null, (s,e) => {
    var login=accounts.SelectedItem as Login;
    if(login==null)return;
    var summary=QuotaSummary.CopyText(login.Quota);
-   if(summary.Length==0){status.Text="没有可复制的额度，请先刷新。";return;}
-   try{Clipboard.SetText(summary);status.Text="已复制额度摘要（不含账号信息）。";}
-   catch(System.Runtime.InteropServices.ExternalException){status.Text="剪贴板正忙，请稍后重试。";}
+   if(summary.Length==0){status.Text=Lang.T("没有可复制的额度，请先刷新。");return;}
+   try{Clipboard.SetText(summary);status.Text=Lang.T("已复制额度摘要（不含账号信息）。");}
+   catch(System.Runtime.InteropServices.ExternalException){status.Text=Lang.T("剪贴板正忙，请稍后重试。");}
   });
   StyleMenu(rowMenu);
   grid.MouseMove += (s, e) => {
@@ -266,8 +279,8 @@ partial class Window {
   };
   selectedTitle.Font = Theme.Ui(16.5f, FontStyle.Bold); selectedTitle.ForeColor = Theme.Text; selectedTitle.AutoEllipsis = true; selectedTitle.BackColor = Theme.Surface;
   selectedDetail.ForeColor = Theme.Muted; selectedDetail.AutoEllipsis = true; selectedDetail.BackColor = Theme.Surface; selectedDetail.Font = Theme.Ui(12.5f, FontStyle.Regular);
-  SetButton(change, "⇄  切换至此账号", 250); ((DarkButton)change).Primary = true;
-  restart.Text = "切换将重新启动 Codex"; restart.ForeColor = Theme.Dim; restart.BackColor = Theme.Surface; restart.TextAlign = ContentAlignment.MiddleCenter; restart.Font = Theme.Ui(12, FontStyle.Regular);
+  SetButton(change, Lang.T("⇄  切换至此账号"), 250); ((DarkButton)change).Primary = true;
+  restart.Text = Lang.T("切换将重新启动 Codex"); restart.ForeColor = Theme.Dim; restart.BackColor = Theme.Surface; restart.TextAlign = ContentAlignment.MiddleCenter; restart.Font = Theme.Ui(12, FontStyle.Regular);
   dock.Controls.AddRange(new Control[] { change, restart, selectedTitle, selectedDetail });
   dock.Resize += (s, e) => {
    int buttonWidth = Theme.S(250), left = Math.Max(Theme.S(120), dock.Width - buttonWidth - Theme.S(64));
@@ -278,7 +291,7 @@ partial class Window {
   };
 
   var recovery = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = Padding.Empty, Padding = new Padding(0, Theme.S(3), 0, Theme.S(3)) };
-  SetButton(confirm, "确认切换成功", 156); SetButton(restore, "恢复切换前账号", 186);
+  SetButton(confirm, Lang.T("确认切换成功"), 156); SetButton(restore, Lang.T("恢复切换前账号"), 186);
   confirm.Height = restore.Height = Theme.S(34); confirm.Margin = restore.Margin = new Padding(0, 0, Theme.S(10), 0);
   recovery.Controls.AddRange(new Control[] { confirm, restore });
 
@@ -292,7 +305,7 @@ partial class Window {
    Theme.Stroke(e.Graphics, box, Theme.S(10), Theme.LineSoft, 1);
   };
   log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.None; log.BackColor = Theme.Surface; log.ForeColor = Theme.Muted; log.BorderStyle = BorderStyle.None;
-  log.Font = Theme.Ui(12.5f, FontStyle.Regular); log.AccessibleName = "登录进度";
+  log.Font = Theme.Ui(12.5f, FontStyle.Regular); log.AccessibleName = Lang.T("登录进度");
   log.TextChanged += (s, e) => { log.SelectionStart = log.TextLength; log.ScrollToCaret(); };
   logHost.Controls.Add(log);
   logHost.Resize += (s, e) => log.SetBounds(Theme.S(14), Theme.S(8), Math.Max(Theme.S(60), logHost.Width - Theme.S(28)), Math.Max(Theme.S(20), logHost.Height - Theme.S(16)));
@@ -305,12 +318,12 @@ partial class Window {
   layout.Controls.Add(logHost, 0, 6);
   host.Controls.Add(layout);
 
-  tips.SetToolTip(add, "通过官方登录添加账号，当前账号保持登录。");
-  tips.SetToolTip(refresh, "刷新所有已保存账号的额度，包括搜索结果以外的账号。");
-  tips.SetToolTip(clear, "清空搜索（Esc）");
-  tips.SetToolTip(search, "按邮箱、备注或套餐搜索（Ctrl+F）");
-  tips.SetToolTip(confirm, "在 Codex 中核实账号后，清除本次恢复备份。");
-  tips.SetToolTip(restore, "结束 Codex 并恢复到上次切换前的账号。");
+  tips.SetToolTip(add, Lang.T("通过官方登录添加账号，当前账号保持登录。"));
+  tips.SetToolTip(refresh, Lang.T("刷新所有已保存账号的额度，包括搜索结果以外的账号。"));
+  tips.SetToolTip(clear, Lang.T("清空搜索（Esc）"));
+  tips.SetToolTip(search, Lang.T("按邮箱、备注或套餐搜索（Ctrl+F）"));
+  tips.SetToolTip(confirm, Lang.T("在 Codex 中核实账号后，清除本次恢复备份。"));
+  tips.SetToolTip(restore, Lang.T("结束 Codex 并恢复到上次切换前的账号。"));
   HandleCreated += (s, e) => ApplyFrameStyle();
   FormClosed += (s, e) => { tips.Dispose(); rowMenu.Dispose(); };
   OnResize(EventArgs.Empty);
@@ -328,26 +341,27 @@ partial class Window {
    for (int i = 0; i < accounts.Items.Count; i++) if (((Login)accounts.Items[i]).Key == key) index = i;
    accounts.SelectedIndex = index >= 0 ? index : accounts.Items.Count > 0 ? 0 : -1;
   } finally { accounts.EndUpdate(); }
-  accountCount.Text = search.TextLength == 0 ? allAccounts.Count + " 个工作区" : accounts.Items.Count + " / " + allAccounts.Count + " 个匹配";
+  accountCount.Text = search.TextLength == 0 ? allAccounts.Count + Lang.T(" 个工作区") : accounts.Items.Count + " / " + allAccounts.Count + Lang.T(" 个匹配");
   UpdateSelection();
  }
  void UpdateSelection() {
   var login = accounts.SelectedItem as Login;
   bool live = login != null && !String.IsNullOrEmpty(currentKey) && login.Key == currentKey;
   change.Enabled = !busy && login != null && !live;
-  change.Text = busy ? "请稍候…" : live ? "正在使用" : login == null ? "请选择账号" : "⇄  切换至此账号";
-  restart.Text = busy ? "当前操作完成后即可继续" : live ? "此账号正在使用，无需切换" : "切换将重新启动 Codex";
-  selectedTitle.Text = login == null ? (search.TextLength > 0 ? "没有匹配的账号" : "选择一个账号") : (live ? "正在使用： " : "将切换至： ") + login.Email;
-  selectedDetail.Text = login == null ? (search.TextLength > 0 ? "试试其他邮箱、备注或套餐，按 Esc 清空搜索。" : "添加账号后，在列表中选择工作区。") : WorkspaceName(login) + "  ·  " + login.PlanLabel;
+  change.Text = busy ? Lang.T("请稍候…") : live ? Lang.T("正在使用") : login == null ? Lang.T("请选择账号") : Lang.T("⇄  切换至此账号");
+  restart.Text = busy ? Lang.T("当前操作完成后即可继续") : live ? Lang.T("此账号正在使用，无需切换") : Lang.T("切换将重新启动 Codex");
+  selectedTitle.Text = login == null ? (search.TextLength > 0 ? Lang.T("没有匹配的账号") : Lang.T("选择一个账号")) : (live ? Lang.T("正在使用： ") : Lang.T("将切换至： ")) + login.Email;
+  selectedDetail.Text = login == null ? (search.TextLength > 0 ? Lang.T("试试其他邮箱、备注或套餐，按 Esc 清空搜索。") : Lang.T("添加账号后，在列表中选择工作区。")) : WorkspaceName(login) + "  ·  " + login.PlanLabel;
   accounts.Invalidate(); if (grid != null) grid.Invalidate();
  }
  internal void HideSearchInputForSnapshot() { search.Visible = false; }
  static string WorkspaceName(Login login) {
   if (!String.IsNullOrWhiteSpace(login.Note)) return login.Note;
-  string label=login.PlanLabel;
-  if(label.StartsWith("个人"))return "个人工作区";
+  string label=(login.Plan??"").Trim().ToLowerInvariant().Replace("-","_");
+  bool org=label.Contains("enterprise")||label.Contains("business")||label=="team"||label=="edu";
+  if(!org && (label.Contains("plus")||new[]{"free","pro","self_serve_pro","prolite","pro_lite","self_serve_prolite","self_serve_pro_lite"}.Contains(label)))return Lang.T("个人工作区");
   string id=login.AccountId??"";
-  string kind=label.StartsWith("团队")||label.StartsWith("企业")||label.StartsWith("教育")?"团队工作区":"工作区";
+  string kind=org?Lang.T("团队工作区"):(Lang.English?"Workspace":"工作区");
   return id.Length==0?kind:kind+" · "+id.Substring(0,Math.Min(8,id.Length));
  }
  static void SetButton(Button b, string text, int width) {
@@ -360,16 +374,16 @@ partial class Window {
 
  void DrawQuota(Graphics g, QuotaDisplay q, string raw, Rectangle r) {
   if (q == null) {
-   Theme.TextAt(g, "其他额度窗口", Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y, r.Width, Theme.S(22)), Theme.Muted, TextFormatFlags.Left);
-   Theme.TextAt(g, "服务未提供", Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y + Theme.S(26), r.Width, Theme.S(22)), Theme.Dim, TextFormatFlags.Left);
+   Theme.TextAt(g, Lang.T("其他额度窗口"), Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y, r.Width, Theme.S(22)), Theme.Muted, TextFormatFlags.Left);
+   Theme.TextAt(g, Lang.T("服务未提供"), Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y + Theme.S(26), r.Width, Theme.S(22)), Theme.Dim, TextFormatFlags.Left);
    return;
   }
   bool low = q.Remaining < 15;
   Color value = low ? Theme.Amber : Theme.Text;
-  Theme.TextAt(g, q.Label.Replace("额度", "") + "剩余", Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y, r.Width - Theme.S(74), Theme.S(24)), Theme.Muted, TextFormatFlags.Left);
+  Theme.TextAt(g, Lang.WindowName(q.Label), Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(r.X, r.Y, r.Width - Theme.S(74), Theme.S(24)), Theme.Muted, TextFormatFlags.Left);
   Theme.TextAt(g, q.Remaining.ToString("0.#") + "%", Theme.Latin(18, FontStyle.Bold), new Rectangle(r.Right - Theme.S(76), r.Y - Theme.S(2), Theme.S(76), Theme.S(26)), value, TextFormatFlags.Right);
   Theme.Bar(g, new Rectangle(r.X, r.Y + Theme.S(28), r.Width, Theme.S(6)), q.Remaining / 100.0, Theme.LineSoft, low ? Theme.Amber : Theme.Accent);
-  Theme.TextAt(g, q.Reset, Theme.Ui(12, FontStyle.Regular), new Rectangle(r.X, r.Y + Theme.S(40), r.Width, Theme.S(22)), Theme.Dim, TextFormatFlags.Left);
+  Theme.TextAt(g, Lang.Reset(q.Reset), Theme.Ui(12, FontStyle.Regular), new Rectangle(r.X, r.Y + Theme.S(40), r.Width, Theme.S(22)), Theme.Dim, TextFormatFlags.Left);
  }
 }
 

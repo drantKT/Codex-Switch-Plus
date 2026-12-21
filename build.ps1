@@ -5,7 +5,7 @@ New-Item -ItemType Directory -Force build,dist | Out-Null
 $common = @("/nologo","/platform:x64","/optimize+","/codepage:65001","/r:System.Security.dll","/r:System.Web.Extensions.dll","/r:System.Management.dll","/r:System.Drawing.dll","/r:System.Windows.Forms.dll","/r:Accessibility.dll")
 & $csc @common /target:winexe /win32icon:Orbit.ico /win32manifest:src\App.manifest /out:dist\CodexSwitchPlus.exe src\*.cs
 if ($LASTEXITCODE) { throw "Build failed" }
-foreach ($test in "Tests","CheckPlan") {
+foreach ($test in "Tests","CheckPlan","LanguageTests") {
     & $csc @common "/main:$test" "/out:build\$test.exe" src\*.cs tests\*.cs
     if ($LASTEXITCODE) {throw "Test build failed"}
     & ".\build\$test.exe"

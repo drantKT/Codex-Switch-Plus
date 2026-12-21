@@ -28,8 +28,8 @@ class QuotaReader {
   while(DateTime.UtcNow<deadline) {
    Task<string> read=p.StandardOutput.ReadLineAsync();
    if(await Task.WhenAny(read,Task.Delay(Math.Max(1,(int)(deadline-DateTime.UtcNow).TotalMilliseconds)))!=read)break;
-   string line=await read;if(line==null)throw new Exception("额度服务已退出");
-   Dictionary<string,object> msg;try{msg=json.Deserialize<Dictionary<string,object>>(line);}catch{throw new Exception("额度返回解析失败，请更新程序后重试。");}object key;
+   string line=await read;if(line==null)throw new Exception(Lang.T("额度服务已退出"));
+   Dictionary<string,object> msg;try{msg=json.Deserialize<Dictionary<string,object>>(line);}catch{throw new Exception(Lang.T("额度返回解析失败，请更新程序后重试。"));}object key;
    if(msg.TryGetValue("method",out key)&&Convert.ToString(key)=="account/chatgptAuthTokens/refresh")throw new Exception("登录凭据已过期，请重新添加该账号");
    if(!msg.TryGetValue("id",out key)||Convert.ToString(key)!=id.ToString())continue;
    if(msg.ContainsKey("error"))throw new Exception("暂时无法读取，请稍后重试或重新添加账号");
@@ -55,7 +55,7 @@ class QuotaReader {
    if(login.Plan!="unknown")args["chatgptPlanType"]=login.Plan;
    await Call(p,2,"account/login/start",args);
    var info=await Call(p,4,"account/read",new{refreshToken=false});object account;
-   if(info.TryGetValue("account",out account)&&account is Dictionary<string,object>){var a=(Dictionary<string,object>)account;object email,plan;if(a.TryGetValue("email",out email)&&email!=null&&login.Email!="已登录账号"&&!String.Equals(Convert.ToString(email),login.Email,StringComparison.OrdinalIgnoreCase))throw new Exception("账号身份不匹配，未显示额度");if(a.TryGetValue("planType",out plan)&&plan!=null&&onPlan!=null)onPlan(Convert.ToString(plan));}
+   if(info.TryGetValue("account",out account)&&account is Dictionary<string,object>){var a=(Dictionary<string,object>)account;object email,plan;if(a.TryGetValue("email",out email)&&email!=null&&login.Email!=Lang.T("已登录账号")&&!String.Equals(Convert.ToString(email),login.Email,StringComparison.OrdinalIgnoreCase))throw new Exception(Lang.T("账号身份不匹配，未显示额度"));if(a.TryGetValue("planType",out plan)&&plan!=null&&onPlan!=null)onPlan(Convert.ToString(plan));}
    return Format(await Call(p,3,"account/rateLimits/read",new{}))+"  ·  "+DateTime.Now.ToString("HH:mm")+" 更新";
   } finally {
    if(p!=null){try{p.StandardInput.Close();if(!p.WaitForExit(1000)){p.Kill();p.WaitForExit(3000);}}finally{p.Dispose();}}

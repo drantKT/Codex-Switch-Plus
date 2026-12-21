@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -31,7 +31,7 @@ partial class Window {
 
   // status chip
   Color accent = live ? Theme.Mint : selected ? Theme.AccentHi : Theme.Dim;
-  string statusText = live ? "正在使用" : selected ? "已选择" : "可选账号";
+  string statusText = live ? Lang.T("正在使用") : selected ? Lang.T("已选择") : Lang.T("可选账号");
   var chipFont = Theme.Ui(12, FontStyle.Regular);
   Size chip = TextRenderer.MeasureText(g, statusText, chipFont, new Size(Theme.S(200), Theme.S(24)), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
   int chipWidth = chip.Width + Theme.S(26), chipHeight = Theme.S(24);
@@ -55,7 +55,7 @@ partial class Window {
   int w = (card.Right - left - Theme.S(48)) / Math.Max(1, n);
   int quotaTop = y + Theme.S(18);
   if (n == 0) {
-   string message = login.Quota.Contains("过期") ? "登录已过期，请重新添加账号" : login.Quota == "读取中…" ? "正在读取额度…" : login.Quota.Contains("失败") ? "额度读取失败，请刷新重试" : "暂无额度数据，请尝试刷新";
+   string message = login.Quota.Contains("过期") ? Lang.T("登录已过期，请重新添加账号") : login.Quota == "读取中…" ? Lang.T("正在读取额度…") : login.Quota.Contains("失败") ? Lang.T("额度读取失败，请刷新重试") : Lang.T("暂无额度数据，请尝试刷新");
    Theme.TextAt(g, message, Theme.Ui(12.5f, FontStyle.Regular), new Rectangle(left, quotaTop + Theme.S(18), Math.Max(Theme.S(80), card.Right - left - Theme.S(48)), Theme.S(30)), login.Quota.Contains("过期") || login.Quota.Contains("失败") ? Theme.Amber : Theme.Muted, TextFormatFlags.Left);
   }
   for (int i = 0; i < n; i++) DrawQuota(g, windows[i], login.Quota, new Rectangle(left + i * w, quotaTop, w - Theme.S(20), Theme.S(64)));

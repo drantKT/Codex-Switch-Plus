@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -14,7 +14,7 @@ class AccountGrid : Control {
  public AccountGrid(ListBox list, DrawItemEventHandler render) {
   source = list; draw = render;
   SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable | ControlStyles.ResizeRedraw, true);
-  BackColor = Theme.Ink; TabStop = true; AccessibleName = "账号卡片列表";
+  BackColor = Theme.Ink; TabStop = true; AccessibleName = Lang.T("账号卡片列表");
   source.SelectedIndexChanged += (s, e) => { EnsureSelection(); AccessibilityNotifyClients(AccessibleEvents.Selection, source.SelectedIndex); };
  }
  public Rectangle CardBounds(int index) { int width = ClientSize.Width / Columns; return new Rectangle((index % Columns) * width, (index / Columns - TopRow) * RowHeight, width, RowHeight); }
@@ -76,7 +76,7 @@ class AccountGrid : Control {
   public override AccessibleObject Parent { get { return grid.AccessibilityObject; } }
   public override Rectangle Bounds { get { return grid.RectangleToScreen(grid.CardBounds(index)); } }
   public override AccessibleStates State { get { return AccessibleStates.Selectable | AccessibleStates.Focusable | (grid.source.SelectedIndex == index ? AccessibleStates.Selected : AccessibleStates.None) | (!grid.ClientRectangle.IntersectsWith(grid.CardBounds(index)) ? AccessibleStates.Offscreen : AccessibleStates.None); } }
-  public override string DefaultAction { get { return "选择账号"; } }
+  public override string DefaultAction { get { return Lang.T("选择账号"); } }
   public override void DoDefaultAction() { if (index < grid.source.Items.Count) { grid.source.SelectedIndex = index; grid.Focus(); } }
  }
 }

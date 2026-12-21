@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -14,13 +14,13 @@ partial class Window {
  }
 
  Form CreateNoteDialog(Login login) {
-  var dialog = NewDialog("修改账号备注", new Size(Theme.S(520), Theme.S(276)));
+  var dialog = NewDialog(Lang.T("修改账号备注"), new Size(Theme.S(520), Theme.S(276)));
   int pad = Theme.S(28), width = dialog.ClientSize.Width - pad * 2;
   var label = new Label { Text = login.Email + "   ·   " + login.PlanLabel, ForeColor = Theme.Text, Font = Theme.Ui(14, FontStyle.Bold), Left = pad, Top = Theme.S(64), Width = width, Height = Theme.S(28), AutoEllipsis = true, BackColor = Theme.Ink };
   var input = new TextBox { Name = "noteInput", Text = login.Note, MaxLength = 80, BackColor = Theme.Surface, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Ui(14, FontStyle.Regular), Left = pad, Top = Theme.S(104), Width = width };
-  var help = new Label { Text = "备注只用于本机识别，例如“公司团队”。留空可恢复默认名称。", ForeColor = Theme.Muted, Font = Theme.Ui(12.5f, FontStyle.Regular), Left = pad, Top = Theme.S(146), Width = width, Height = Theme.S(40), BackColor = Theme.Ink };
-  var ok = new DarkButton { Text = "保存备注", Primary = true, Width = Theme.S(132), Height = Theme.S(40) };
-  var cancel = new DarkButton { Text = "取消", Width = Theme.S(104), Height = Theme.S(40) };
+  var help = new Label { Text = Lang.T("备注只用于本机识别，例如“公司团队”。留空可恢复默认名称。"), ForeColor = Theme.Muted, Font = Theme.Ui(12.5f, FontStyle.Regular), Left = pad, Top = Theme.S(146), Width = width, Height = Theme.S(40), BackColor = Theme.Ink };
+  var ok = new DarkButton { Text = Lang.T("保存备注"), Primary = true, Width = Theme.S(132), Height = Theme.S(40) };
+  var cancel = new DarkButton { Text = Lang.T("取消"), Width = Theme.S(104), Height = Theme.S(40) };
   ok.Left = dialog.ClientSize.Width - pad - ok.Width; ok.Top = dialog.ClientSize.Height - Theme.S(64);
   cancel.Left = ok.Left - Theme.S(12) - cancel.Width; cancel.Top = ok.Top;
   ok.DialogResult = DialogResult.OK; cancel.DialogResult = DialogResult.Cancel;
@@ -35,20 +35,20 @@ partial class Window {
   using (var dialog = CreateNoteDialog(login))
    if (dialog.ShowDialog(this) == DialogResult.OK) {
     string value = ((TextBox)dialog.Controls["noteInput"]).Text.Trim();
-    vault.SetNote(login.Key, value); login.Note = value; ApplyFilter(); status.Text = "账号备注已保存。";
+    vault.SetNote(login.Key, value); login.Note = value; ApplyFilter(); status.Text = Lang.T("账号备注已保存。");
    }
   return Task.FromResult(0);
  }
 
  Form CreateLoginDialog() {
-  var dialog = NewDialog("添加账号", new Size(Theme.S(520), Theme.S(300)));
+  var dialog = NewDialog(Lang.T("添加账号"), new Size(Theme.S(520), Theme.S(300)));
   int pad = Theme.S(28), width = dialog.ClientSize.Width - pad * 2;
-  var title = new Label { Text = "选择官方登录方式", Font = Theme.Ui(17, FontStyle.Bold), ForeColor = Theme.Text, Left = pad, Top = Theme.S(64), Width = width, Height = Theme.S(34), BackColor = Theme.Ink };
-  var help = new Label { Text = "推荐使用浏览器登录。\r\n设备码登录需要账号或组织允许该功能。", ForeColor = Theme.Muted, Font = Theme.Ui(13, FontStyle.Regular), Left = pad, Top = Theme.S(106), Width = width, Height = Theme.S(54), BackColor = Theme.Ink };
+  var title = new Label { Text = Lang.T("选择官方登录方式"), Font = Theme.Ui(17, FontStyle.Bold), ForeColor = Theme.Text, Left = pad, Top = Theme.S(64), Width = width, Height = Theme.S(34), BackColor = Theme.Ink };
+  var help = new Label { Text = Lang.T("推荐使用浏览器登录。\r\n设备码登录需要账号或组织允许该功能。"), ForeColor = Theme.Muted, Font = Theme.Ui(13, FontStyle.Regular), Left = pad, Top = Theme.S(106), Width = width, Height = Theme.S(54), BackColor = Theme.Ink };
   int half = (width - Theme.S(12)) / 2;
-  var browser = new DarkButton { Text = "浏览器登录", Primary = true, Left = pad, Top = Theme.S(184), Width = half, Height = Theme.S(46), DialogResult = DialogResult.Yes };
-  var device = new DarkButton { Text = "设备码登录", Left = pad + half + Theme.S(12), Top = Theme.S(184), Width = half, Height = Theme.S(46), DialogResult = DialogResult.No };
-  var cancel = new DarkButton { Text = "取消", Width = Theme.S(104), Height = Theme.S(36) };
+  var browser = new DarkButton { Text = Lang.T("浏览器登录"), Primary = true, Left = pad, Top = Theme.S(184), Width = half, Height = Theme.S(46), DialogResult = DialogResult.Yes };
+  var device = new DarkButton { Text = Lang.T("设备码登录"), Left = pad + half + Theme.S(12), Top = Theme.S(184), Width = half, Height = Theme.S(46), DialogResult = DialogResult.No };
+  var cancel = new DarkButton { Text = Lang.T("取消"), Width = Theme.S(104), Height = Theme.S(36) };
   cancel.Left = dialog.ClientSize.Width - pad - cancel.Width; cancel.Top = dialog.ClientSize.Height - Theme.S(56); cancel.DialogResult = DialogResult.Cancel;
   dialog.Controls.AddRange(new Control[] { title, help, browser, device, cancel });
   dialog.AcceptButton = browser; dialog.CancelButton = cancel;
