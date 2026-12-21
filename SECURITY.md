@@ -1,9 +1,6 @@
-# Security
+# Security / 安全说明
 
-- Never attach `auth.json`, access/refresh tokens, DPAPI backups or real-account screenshots to an issue or pull request.
-- Use synthetic accounts and redact personal information when reporting bugs.
-- Saved profiles are encrypted for the current Windows user using DPAPI. Processes running as that user can still access that user's credentials; encryption does not defend against a compromised Windows account.
-- The live Codex `auth.json` remains in the location required by Codex. Temporary login directories can remain after a crash.
-- The tool has no custom account proxy or upload service. It invokes the installed Codex login and account interfaces.
-- Verify release checksums and source provenance. This preview is not code-signed.
-- Do not disclose credential-related vulnerabilities or sensitive details in a public issue. If a private GitHub vulnerability-reporting option is available, use it; otherwise request a private contact without posting the sensitive details.
+- Windows DPAPI protects saved profiles for the current Windows user. Other processes running as that user may still decrypt them. Active login files and temporary sign-in files may contain plaintext credentials. Notes and plan labels are not encrypted.
+- The switcher uses the local Codex CLI to sign in and request quota information. Use a trusted installation. Do not share your Windows profile, Codex home, vault, recovery files or login output.
+- 凭据存档位于本机 CodexLocalSwitcher 目录。切换时会替换当前登录文件，确认成功后删除本次恢复备份。切换前应保存工作。
+- 请勿公开上传真实日志、授权链接、设备码、登录文件、账号截图或可复现凭据泄露的细节。若仓库启用了私密漏洞报告，请通过 GitHub Security 私下联系维护者。使用模拟数据描述问题。

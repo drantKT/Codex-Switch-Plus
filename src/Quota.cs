@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -18,7 +18,7 @@ class QuotaReader {
    if(window.TryGetValue("windowDurationMins",out mins)&&mins!=null){int n=Convert.ToInt32(mins);label=n==10080?"每周":n%60==0?(n/60)+" 小时":n+" 分钟";}
    string reset="";object at;
    if(window.TryGetValue("resetsAt",out at)&&at!=null)try{reset=" · "+DateTimeOffset.FromUnixTimeSeconds(Convert.ToInt64(at)).ToLocalTime().ToString("MM-dd HH:mm")+" 重置";}catch{}
-   lines.Add(label+"剩余 "+(100-percent).ToString("0.#")+"%"+reset);
+   lines.Add(label+"剩余 "+(100-percent).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"%"+reset);
   }
   return lines.Count==0?"服务未返回额度窗口":String.Join("    |    ",lines);
  }

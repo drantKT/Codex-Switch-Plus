@@ -11,13 +11,12 @@ using System.Text.RegularExpressions;
 using System.Xml;
 
 partial class Window : Form {
- const string ShortcutHint="Ctrl+F 搜索    /    方向键选择    /    Enter 切换    /    F2 编辑备注";
  readonly bool preview;
  readonly string home,auth,dataRoot;
  Vault vault;
  readonly CompactList accounts=new CompactList();
  readonly Label active=new Label(),status=new Label();
- readonly Button add=new DarkButton(),confirm=new DarkButton(),restore=new DarkButton(),refresh=new DarkButton();
+ readonly Button add=new DarkButton(),change=new DarkButton(),confirm=new DarkButton(),restore=new DarkButton(),refresh=new DarkButton(),note=new DarkButton();
  readonly TextBox log=new TextBox();
  readonly TableLayoutPanel layout=new TableLayoutPanel();
  bool busy;
@@ -28,8 +27,9 @@ partial class Window : Form {
   home=Path.GetFullPath(home); auth=Path.Combine(home,"auth.json");
   dataRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CodexLocalSwitcher");
   BuildInterface();
-
+  change.Click+=async (s,e)=>await Run(SwitchSelected);
   refresh.Click+=async(s,e)=>await Run(RefreshQuota);
+  note.Click+=async(s,e)=>await Run(EditNote);
   add.Click+=async(s,e)=>await Run(AddAccount);
   confirm.Click+=async(s,e)=>await Run(()=>{
    if(MessageBox.Show(this,"已在 Codex 中确认显示目标账号，并且能够正常使用？","确认账号",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes) {
@@ -44,9 +44,9 @@ partial class Window : Form {
    try {
     if(preview) {
      active.Text="当前账号：personal@example.com\r\n聊天和项目目录：原 Codex 目录";
-     accounts.Items.Add(new Login{Key="demo-team",Email="lin@example.com",Plan="business",AccountId="workspace-team",Note="星河工作室",Quota="5 小时剩余 72% · 今天 20:00 重置 | 每周剩余 46% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-personal",Email="lin@example.com",Plan="plus",AccountId="workspace-personal",Note="个人工作区",Quota="5 小时剩余 100% · 今天 20:00 重置 | 每周剩余 98% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-enterprise",Email="studio@gmail.com",Plan="enterprise",AccountId="workspace-enterprise",Note="设计团队",Quota="5 小时剩余 86% · 今天 20:00 重置 | 每周剩余 64% · 周一 00:00 重置"}); accounts.SelectedIndex=1;
-     status.Text=ShortcutHint;
-     confirm.Visible=restore.Visible=false;layout.RowStyles[4].Height=0;log.Visible=false;layout.RowStyles[6].Height=0;
+     accounts.Items.Add(new Login{Key="demo-team",Email="lin@example.com",Plan="business",AccountId="workspace-team",Note="星河工作室",Quota="5 小时剩余 72% · 今天 20:00 重置 | 每周剩余 46% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-personal",Email="lin@example.com",Plan="prolite",AccountId="workspace-personal",Note="个人工作区",Quota="5 小时剩余 100% · 今天 20:00 重置 | 每周剩余 98% · 周一 00:00 重置"});accounts.Items.Add(new Login{Key="demo-enterprise",Email="studio@example.com",Plan="enterprise",AccountId="workspace-enterprise",Note="设计团队",Quota="5 小时剩余 86% · 今天 20:00 重置 | 每周剩余 64% · 周一 00:00 重置"}); accounts.SelectedIndex=1;
+     status.Text="选择账号后切换；运行中的任务需要先结束。";
+     confirm.Visible=restore.Visible=false;layout.RowStyles[4].Height=0;logHost.Visible=false;layout.RowStyles[6].Height=0;
      currentKey="demo-team";UpdateSelection();
      CaptureAccounts();
     } else {vault=new Vault(Path.Combine(dataRoot,"accounts"));try{vault.Save(ReadActive());}catch{}Reload();if(accounts.Items.Count>0)await Run(RefreshQuota);}
@@ -62,15 +62,20 @@ partial class Window : Form {
    catch(Exception ex){login.Quota="读取失败 · "+(ex.Message.Contains("过期")?"登录凭据已过期，请重新添加该账号":ex.Message.Contains("超时")?"查询超时，请稍后重试":"请刷新额度重试");}
    UpdateSelection();
   }
-  status.Text="额度读取结束；显示的是本次查询结果。登录过期的账号请重新添加。";
+  int low=entries.Count(x=>QuotaSummary.IsLow(x.Quota));
+  int missing=entries.Count(x=>QuotaDisplay.Parse(x.Quota).Count==0);
+  status.ForeColor=low>0?Color.FromArgb(255,184,114):Theme.Muted;
+  status.Text="更新于 "+DateTime.Now.ToString("HH:mm")+"   ·   "+entries.Count+" 个工作区"
+   +(low>0?"   ·   "+low+" 个工作区剩余额度低于 20%":"")
+   +(missing>0?"   ·   "+missing+" 个未获取到额度":"");
  }
  void ShowError(Exception ex) {status.ForeColor=Color.FromArgb(242,170,128);status.Text=ex.Message;MessageBox.Show(this,ex.Message,"操作未完成",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  async Task Run(Func<Task> action) {
   if(busy||preview||vault==null)return;
-  busy=true; foreach(var b in new[]{add,confirm,restore,refresh})b.Enabled=false;
+  busy=true; foreach(var b in new[]{add,change,confirm,restore,refresh,note})b.Enabled=false;
   UpdateSelection();
-  status.ForeColor=Muted;
-  try {await action();} catch(Exception ex){ShowError(ex);} finally {busy=false;refresh.Text="↻  刷新额度";add.Text="＋  添加账号";foreach(var b in new[]{add,refresh})b.Enabled=true;confirm.Enabled=restore.Enabled=vault.HasRecovery;UpdateSelection();}
+  status.ForeColor=Theme.Muted;
+  try {await action();} catch(Exception ex){ShowError(ex);} finally {busy=false;refresh.Text="↻  刷新额度";add.Text="＋  添加账号";foreach(var b in new[]{add,change,refresh,note})b.Enabled=true;confirm.Enabled=restore.Enabled=vault.HasRecovery;UpdateSelection();}
  }
  void CheckStore() {
   string cfg=Path.Combine(home,"config.toml");
@@ -90,16 +95,16 @@ partial class Window : Form {
   CaptureAccounts();
   confirm.Enabled=restore.Enabled=vault.HasRecovery;
   confirm.Visible=restore.Visible=vault.HasRecovery;
-  layout.RowStyles[4].Height=vault.HasRecovery?42:0;
-  log.Visible=!String.IsNullOrEmpty(log.Text);layout.RowStyles[6].Height=log.Visible?55:0;FitRows();
-  status.Text=vault.HasRecovery?"上次切换待确认。请在 Codex 中核实账号，或恢复切换前的登录。":allAccounts.Count==0?"点击添加账号，完成官方登录。":ShortcutHint;
+  layout.RowStyles[4].Height=vault.HasRecovery?Theme.S(42):0;
+  logHost.Visible=!String.IsNullOrEmpty(log.Text);layout.RowStyles[6].Height=logHost.Visible?Theme.S(58):0;
+  status.Text=vault.HasRecovery?"上次切换待确认。请在 Codex 中核实账号，或恢复切换前的登录。":allAccounts.Count==0?"点击添加账号，完成官方登录。":"选择账号卡片，点击底部按钮切换。";
  }
  async Task SwitchSelected() {
   var target=accounts.SelectedItem as Login;if(target==null)throw new Exception("请先保存或添加一个账号。");
   if(vault.HasRecovery)throw new Exception("请先确认上次切换成功，或恢复切换前的账号。");
   CheckStore(); byte[] bytes=vault.Load(target.Key);
   if(Login.Parse(ReadActive()).Key==target.Key)throw new Exception("当前已经是这个账号，无需重启。");
-  if(MessageBox.Show(this,"即将切换到："+WorkspaceName(target)+"\r\n"+target+"\r\n\r\n程序将自动结束当前 Codex 及其后台进程，然后重新打开。运行中的任务会中断，请先保存工作。","切换并重启",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning)!=DialogResult.OK)return;
+  if(MessageBox.Show(this,"即将切换到："+target+"\r\n\r\n程序将自动结束当前 Codex 及其后台进程，然后重新打开。运行中的任务会中断，请先保存工作。","切换并重启",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning)!=DialogResult.OK)return;
   var app=await FindDesktop(); await ExitCodex();
   vault.Activate(bytes,auth);
   try {await Launch(app);}catch {Reload();throw new Exception("账号已写入，但未能确认 Codex 启动。可手动打开 Codex，或点击恢复切换前账号。");}
@@ -186,7 +191,7 @@ partial class Window : Form {
   if(File.Exists(cfg))foreach(string line in File.ReadAllLines(cfg))if(Regex.IsMatch(line,@"^\s*forced_(login_method|chatgpt_workspace_id)\s*="))config+=line+"\r\n";
   File.WriteAllText(Path.Combine(loginHome,"config.toml"),config);
   log.Text="即将打开官方登录窗口。请在该窗口完成登录；取消时按 Ctrl+C。";
-  log.Visible=true;layout.RowStyles[6].Height=55;FitRows();
+  logHost.Visible=true;layout.RowStyles[6].Height=Theme.S(58);
   status.Text="等待官方登录完成。请核实浏览器中选中的账号。";
   try {
    var psi=new ProcessStartInfo(cli,"login"+(method==DialogResult.No?" --device-auth":"")){UseShellExecute=false,CreateNoWindow=false,WorkingDirectory=loginHome};
@@ -215,7 +220,7 @@ static class Program {
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    var window=new Window(args.Contains("--preview"));
    if(args.Length==3&&args[0]=="--preview"&&args[1]=="--snapshot") {
-    window.Shown+=(s,e)=>{var timer=new System.Windows.Forms.Timer {Interval=800};timer.Tick+=(sender,ev)=>{timer.Stop();using(var bitmap=new Bitmap(window.Width,window.Height)){window.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));bitmap.Save(Path.GetFullPath(args[2]));}timer.Dispose();window.Close();};timer.Start();};
+    window.Shown+=(s,e)=>{var timer=new System.Windows.Forms.Timer {Interval=800};timer.Tick+=(sender,ev)=>{timer.Stop();window.HideSearchInputForSnapshot();using(var bitmap=new Bitmap(window.Width,window.Height)){window.DrawToBitmap(bitmap,new Rectangle(Point.Empty,bitmap.Size));bitmap.Save(Path.GetFullPath(args[2]));}timer.Dispose();window.Close();};timer.Start();};
    }
    Application.Run(window);return 0;
   }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 class Tests {
@@ -11,9 +11,13 @@ class Tests {
  static void Reject(Action action, string name) { bool rejected=false; try { action(); } catch { rejected=true; } Check(rejected,name); }
  public static int Main(string[] args) {
   if(args.Length>0&&args[0]=="--utf8-child"){byte[] fixture=Encoding.UTF8.GetBytes("{\"planType\":\"business\",\"name\":\"中文团队\"}\n");using(var stdout=Console.OpenStandardOutput())stdout.Write(fixture,0,fixture.Length);return 0;}
-  string root=Path.Combine(Path.GetTempPath(),"codex-switch-test-"+Guid.NewGuid().ToString("N"));
+  string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"t-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(root);
   try {
+   Check(QuotaSummary.IsLow("每周剩余 19.9%")&&!QuotaSummary.IsLow("每周剩余 20%"),"low threshold");
+   Check(!QuotaSummary.IsLow("读取失败")&&QuotaSummary.CopyText("无数据")=="","unknown is not zero");
+   Check(QuotaSummary.CopyText("每周剩余 91% · 12-27 15:26 重置")=="每周额度剩余 91% · 重置 12-27 15:26","weekly summary");
+   Check(QuotaSummary.CopyText("demo@example.com 每周剩余 12% · private@example.com 重置")=="每周额度剩余 12%","no identifying text");
    byte[] a=Auth("workspace-a","a@example.test"), b=Auth("workspace-b","b@example.test");
    var originalEncoding=Console.OutputEncoding;string decoded;
    try{Console.OutputEncoding=Encoding.GetEncoding(936);var psi=QuotaReader.ProcessInfo(System.Reflection.Assembly.GetExecutingAssembly().Location,root);psi.Arguments="--utf8-child";using(var child=System.Diagnostics.Process.Start(psi)){decoded=child.StandardOutput.ReadToEnd();child.WaitForExit();}}finally{Console.OutputEncoding=originalEncoding;}

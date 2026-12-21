@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -8,9 +8,20 @@ using System.Security.Principal;
 using System.Web.Script.Serialization;
 class Login {
  public string Email, AccountId, Key, Plan="unknown", Note="", Quota="额度尚未读取";
- public string PlanLabel {get {string p=Plan.ToLowerInvariant();if(p.Contains("enterprise"))return "企业版 / Enterprise";if(p.Contains("business")||p=="team")return "团队版 / Business";if(p=="edu")return "教育版 / Edu";if(p.Contains("plus"))return "个人版 / Plus";if(p=="pro"||p=="self_serve_pro")return "个人版 / Pro";if(p=="free")return "个人版 / Free";return "套餐待识别";}}
+ public string PlanLabel { get {
+  string raw=(Plan??"").Trim();
+  string p=raw.ToLowerInvariant().Replace("-","_");
+  if(p.Contains("enterprise"))return "企业版 / Enterprise";
+  if(p.Contains("business")||p=="team")return "团队版 / Business";
+  if(p=="edu")return "教育版 / Edu";
+  if(p.Contains("plus"))return "个人版 / Plus";
+  if(p=="prolite"||p=="pro_lite"||p=="self_serve_prolite"||p=="self_serve_pro_lite")return "个人版 / Pro Lite";
+  if(p=="pro"||p=="self_serve_pro")return "个人版 / Pro";
+  if(p=="free")return "个人版 / Free";
+  return p=="unknown"||!System.Text.RegularExpressions.Regex.IsMatch(raw,@"^[a-zA-Z0-9_-]{1,40}$")?"套餐待识别":"套餐 / "+raw;
+ }}
  public override string ToString() { return Email+" · "+PlanLabel; }
- public bool MatchesQuery(string query) {return (Email+" "+Note+" "+PlanLabel+" "+AccountId).IndexOf((query??"").Trim(),StringComparison.OrdinalIgnoreCase)>=0;}
+ public bool MatchesQuery(string query) {return (Email+" "+Note+" "+Plan+" "+PlanLabel+" "+AccountId).IndexOf((query??"").Trim(),StringComparison.OrdinalIgnoreCase)>=0;}
  public static Dictionary<string,object> Claims(string jwt) {string p=jwt.Split('.')[1].Replace('-','+').Replace('_','/');return new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(Encoding.UTF8.GetString(Convert.FromBase64String(p.PadRight((p.Length+3)/4*4,'='))));}
  public static Login Parse(byte[] data) {
   if(data==null || data.Length>1024*1024) throw new Exception("登录文件大小异常。");

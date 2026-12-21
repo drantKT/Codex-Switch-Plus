@@ -1,83 +1,44 @@
-# ChatGPT Codex Switch
+# Codex Switch Plus
 
-**Windows 上的 Codex 桌面端多账号切换与额度查看工具。**
+在 Windows 上管理 Codex 桌面端的多个登录，查看不同工作区的剩余额度和本地重置时间。
 
-Windows account switcher for ChatGPT-powered Codex Desktop: personal / Business / Enterprise workspaces, quota monitoring, encrypted local profiles, and switch with restart.
+[中文说明](#快速开始) · [English](README.en.md) · [安全说明](SECURITY.md) · [MIT](LICENSE)
 
-[English](README.en.md) · [下载 Windows 版](https://github.com/Gerson369/chatgpt-codex-switch/releases/tag/v0.1.0) · [版本记录](CHANGELOG.md)
+![使用虚构账号的界面预览](docs/preview.png)
 
-![ChatGPT Codex Switch Windows 界面，使用虚构账号与示例额度](docs/images/screenshot.png)
+基于 [Gerson369/chatgpt-codex-switch v0.1.0](https://github.com/Gerson369/chatgpt-codex-switch/tree/v0.1.0) 的独立社区分支，与 OpenAI 无隶属关系。感谢原作者提供账号存储、切换恢复和额度查询功能。
 
-> **v0.1.0 公开预览版。** 独立社区工具，与 OpenAI 无隶属或官方支持关系。用于 Codex 桌面端登录切换；不管理或迁移 ChatGPT 网页聊天记录。
+## Plus 版改动
 
-## 解决什么问题
+- 单列布局将账号、工作区和额度并排显示，适配 Windows 显示缩放。可按邮箱、备注或套餐搜索。
+- 支持 Pro Lite、Plus、Pro 等套餐。未识别的套餐保留有效的原始名称，避免默认标成团队。工作区标签根据套餐推断，不代表组织权限。
+- 刷新后，底栏汇总**任一窗口剩余不足 20%** 的工作区数量，单独统计未获取到额度的工作区。只显示服务返回的窗口，不在后台轮询。
+- 右键账号或点击行末菜单，选择 **复制额度摘要**。只复制额度窗口、剩余比例和有效的重置时间，不复制邮箱、备注、账号 ID 或报错原文。
 
-一个邮箱可能同时加入个人与团队工作区，多个账号也可能加入同一团队。仅列出邮箱很难分辨实际使用哪个身份。本工具分别显示邮箱、套餐、工作区与备注，并提供手动切换和额度查询。
+## 快速开始
 
-**切换需要重新启动 Codex。** 它不是免重启热切换工具，也不会自动轮换账号或在切换后自动继续任务。
+适用于 Windows 10/11 x64、.NET Framework 4.8 和 Microsoft Store 版 Codex。需使用 ChatGPT 文件登录。API Key、系统密钥环和临时登录模式不适用。
 
-## 功能
+1. 在 Codex 中正常登录。按下方步骤构建并运行 `dist\CodexSwitchPlus.exe`。首次启动会将已有的有效登录保存到本机加密存档。
+2. 选择「添加账号」，按 Codex 登录提示完成授权。点击「刷新额度」查看各工作区。凭据过期时可重新添加对应账号。
+3. **先保存工作并结束运行中的任务。** 切换会关闭识别到的 Codex 桌面端及相关后台进程并重新启动，不会自动恢复任务。
+4. 选中目标账号并切换。回到 Codex 核实身份和工作区，然后点击「确认切换成功」。如有异常，选择「恢复切换前账号」。
 
-- **多账号与工作区**：区分个人 Plus / Pro、Business 团队和 Enterprise 企业等服务返回的套餐；同邮箱的不同工作区独立保存。
-- **官方登录**：调用电脑上 Codex 自带的登录程序，支持浏览器与设备码登录。设备码登录需账号或组织允许。
-- **额度查看**：通过 Codex app-server 读取各账号实际返回的额度窗口，显示剩余比例与本地重置时间。没有五小时窗口时不会虚构一个；查询失败、登录过期和未返回数据分开处理。
-- **紧凑控制台**：支持卡片和列表视图，窗口高度随内容调整。拖动左上角品牌区域移动窗口，拖动左右边缘调宽。
-- **备注**：点击工作区名称或笔图标原位修改备注，按 Enter 保存，按 Esc 取消。键盘也可用 F2 进入编辑。
-- **手动切换并重启**：先备份当前登录，再写入所选账号，并重新打开 Codex。保留原来的本地聊天、项目与配置文件。
-- **确认与恢复**：切换后核实实际账号，再点击“确认切换成功”清除本次恢复备份；如有异常，可以恢复切换前账号。当前版本需要处理待确认状态后才能再次切换。
-- **本机加密**：使用 Windows 当前用户的 DPAPI 加密账号备份，目录限制为当前用户访问。
-
-## 下载与运行
-
-1. 在 [Releases](https://github.com/Gerson369/chatgpt-codex-switch/releases) 下载 `chatgpt-codex-switch-v0.1.0-windows-x64.zip`。
-2. 解压并运行 `ChatGPTCodexSwitch.exe`。这是便携版，无需安装或管理员权限。
-3. 首次运行时，程序会自动保存当前有效的 Codex 文件登录。已有本工具旧版本的账号存储会继续沿用。
-4. 使用“添加账号”完成其他账号的官方登录，点击目标工作区内的切换按钮，核对弹窗后确认。也可用方向键选择工作区，按 Enter 打开确认框。
-5. **先保存工作并结束正在运行的任务。** 切换会结束已识别的 Codex 桌面与对应安装目录中的命令行／后台进程，再重新打开。浏览器不在结束范围内。
-6. 在 Codex 中核实目标账号，然后确认本次切换成功；如异常，使用恢复入口。
-
-关闭旧切号工具后再打开新版本。发布包附 SHA-256 校验文件。当前构建未做 Authenticode 代码签名；不要绕过系统安全阻止，可先核实来源或自行构建。
-
-## 环境与限制
-
-| 项目 | 支持情况 |
-| --- | --- |
-| 操作系统 | Windows 10 / 11 x64，建议使用系统自带的 .NET Framework 4.8 |
-| Codex | Microsoft Store 包 `OpenAI.Codex`；整合版桌面程序可能显示为 ChatGPT |
-| 认证 | ChatGPT 文件登录 `auth.json` |
-| API Key / 系统凭据库 | 当前不支持；不会替你更改认证配置 |
-| macOS / Linux / 免重启切换 | 当前不支持 |
-| ChatGPT 网页聊天与云端工作区 | 不迁移；数据和权限仍属于原账号 |
-
-额度取决于服务返回的数据，不同套餐的窗口可能不同。读取额度使用短期访问令牌，不传入刷新令牌，也不替账号续期。短期令牌过期时，可能需要重新添加账号，即使该账号仍可在 Codex 中正常续期使用。
-
-额度使用的外部令牌 app-server 接口属于实验性能力；未来 Codex 版本可能需要适配。Business 返回的具体套餐名也可能随服务更新。
-
-## 本地数据
-
-- 账号加密备份：`%LOCALAPPDATA%\CodexLocalSwitcher\accounts`。
-- Codex 原目录：默认 `%USERPROFILE%\.codex`；设置 `CODEX_HOME` 时使用指定目录。
-- 启动和切换保留原聊天数据库、项目、技能和配置。不同账号在 Codex 侧边栏中的显示及云端可见性仍由 Codex 决定。
-- 登录使用独立、仅当前用户可访问的临时目录；正常完成或取消后清理。异常断电可能留下临时文件，请勿分享整个数据目录。
-- 额度查询使用独立临时目录。后台缓存下载暂时占用文件时可能留下无保存凭据的缓存目录。
-- DPAPI 备份绑定当前 Windows 用户，不作为跨电脑迁移格式。
-
-**不要上传、分享或贴出 `auth.json`、访问令牌、刷新令牌或账号加密备份。** 详见 [SECURITY.md](SECURITY.md)。
+本工具与原版共享账号存档，请勿同时运行。切换账号沿用同一份本地项目、对话和配置，不能用来隔离不同用户的数据。云端可见内容由服务端决定。
 
 ## 从源码构建
 
-在 Windows 上运行根目录的 `build.cmd`。使用系统 .NET Framework 编译器，无 NuGet / npm 依赖。
+在仓库根目录打开 PowerShell，运行以下命令。使用 Windows 自带的 .NET Framework 64 位 C# 编译器，无需安装 NuGet 包。
 
-```bat
-build.cmd
+```powershell
+.\build.ps1
+.\dist\CodexSwitchPlus.exe --preview
 ```
 
-程序输出到 `dist\ChatGPTCodexSwitch.exe`。构建同时运行模拟凭据检查与界面检查，不读取真实账号，不登录，不结束实际 Codex。
+第一条命令生成程序并运行模拟凭据、恢复、额度和套餐测试。第二条用虚构数据预览界面。去掉 `--preview` 即可正常运行。
 
-当前验证包括：34 项模拟检查、UTF-8 / 中文 Windows 编码回归、43 账号的搜索与滚动、三／两／一列布局、键盘选择、无结果保护和原位备注编辑和登录方式窗口。两个 Business 与一个 Plus 账号的实际额度只读查询也已验证。并未对所有 Codex 版本、DPI 或组织策略完成覆盖；不宣称完整自动换号流程已在所有环境验证。
+## 贡献
 
-## 许可证与参考
+界面代码在 `src/DarkUi.cs`、`src/CardUi.cs` 和 `src/Theme.cs`。额度解析和匿名摘要分别在 `src/QuotaDisplay.cs` 和 `src/QuotaSummary.cs`。提交改动前请运行测试，截图请使用演示模式。不要提交真实账号数据。
 
-[MIT](LICENSE)。仅对你有权使用的账号操作，仍需遵守相关账号、订阅与组织规则。
-
-参考：[Codex 官方认证文档](https://learn.chatgpt.com/docs/auth)、[app-server 文档](https://learn.chatgpt.com/docs/app-server)、[社区切号与重启流程](https://github.com/karthiknl0/codex-account-switcher)。未复制该社区项目代码。
+保留原作者 Gerson369 的 [MIT 许可声明](LICENSE)。发行包也应附带 LICENSE。

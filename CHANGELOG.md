@@ -1,14 +1,7 @@
-# Changelog
+# 0.2.0-preview
 
-## v0.1.0 — 2026-11-20
+- 新增高分屏列表、独立图标和套餐搜索。
+- 增加 Pro Lite 识别，修复未知套餐的工作区标签。
+- 新增低额度汇总和匿名额度复制。修复使用逗号作为小数点时的额度解析问题。
 
-First public Windows preview.
-
-- Official browser/device-code login, encrypted local profiles and workspace-aware account identities.
-- Manual account switching with Codex restart, encrypted recovery backup and explicit confirmation.
-- Responsive three-column cards, search, keyboard navigation, notes and a dark scroll rail.
-- Quota percentages/reset times from the native Codex app-server interface.
-- Fixed Business response parsing on Chinese Windows by explicitly decoding UTF-8 process output.
-- Portable executable, source build and synthetic/UI checks.
-
-Known limits: unsigned build; Store Codex and file-based ChatGPT login only; quota tokens are not refreshed; app-server external-token integration is experimental; switching interrupts tasks.
+基于上游 v0.1.0，沿用原版加密存储及切换恢复机制。
